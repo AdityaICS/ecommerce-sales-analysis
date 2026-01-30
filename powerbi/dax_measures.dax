@@ -1,0 +1,417 @@
+// ============================================
+// E-COMMERCE SALES ANALYSIS - DAX MEASURES
+// ============================================
+// Copy these measures into Power BI Desktop
+// Create a Measures table first: Modeling → New Table → Measures = BLANK()
+// ============================================
+
+
+// ============================================
+// SECTION 1: REVENUE METRICS
+// ============================================
+
+Total Revenue = 
+SUMX(
+    FILTER(OrderItems, RELATED(Orders[order_status]) = "delivered"),
+    OrderItems[price] + OrderItems[freight_value]
+)
+
+Total Orders = 
+CALCULATE(
+    DISTINCTCOUNT(Orders[order_id]),
+    Orders[order_status] = "delivered"
+)
+
+Average Order Value = 
+DIVIDE([Total Revenue], [Total Orders], 0)
+
+Total Items Sold = 
+CALCULATE(
+    COUNT(OrderItems[order_item_id]),
+    Orders[order_status] = "delivered"
+)
+
+Items Per Order = 
+DIVIDE([Total Items Sold], [Total Orders], 0)
+
+Average Freight Value = 
+AVERAGEX(
+    FILTER(OrderItems, RELATED(Orders[order_status]) = "delivered"),
+    OrderItems[freight_value]
+)
+
+Revenue Without Freight = 
+SUMX(
+    FILTER(OrderItems, RELATED(Orders[order_status]) = "delivered"),
+    OrderItems[price]
+)
+
+
+// ============================================
+// SECTION 2: CUSTOMER METRICS
+// ============================================
+
+Total Customers = 
+DISTINCTCOUNT(Customers[customer_unique_id])
+
+Customers With Orders = 
+CALCULATE(
+    DISTINCTCOUNT(Customers[customer_unique_id]),
+    Orders[order_status] = "delivered"
+)
+
+Repeat Customers = 
+VAR CustomerOrderCounts = 
+    SUMMARIZE(
+        FILTER(Orders, Orders[order_status] = "delivered"),
+        Customers[customer_unique_id],
+        "OrderCount", DISTINCTCOUNT(Orders[order_id])
+    )
+RETURN
+    COUNTROWS(FILTER(CustomerOrderCounts, [OrderCount] > 1))
+
+Repeat Purchase Rate = 
+DIVIDE([Repeat Customers], [Customers With Orders], 0)
+
+Repeat Purchase Rate % = 
+FORMAT([Repeat Purchase Rate], "0.00%")
+
+One-Time Buyers = 
+[Customers With Orders] - [Repeat Customers]
+
+One-Time Buyer Rate = 
+DIVIDE([One-Time Buyers], [Customers With Orders], 0)
+
+Avg Customer Lifetime Value = 
+DIVIDE([Total Revenue], [Customers With Orders], 0)
+
+
+// ============================================
+// SECTION 3: TIME INTELLIGENCE
+// ============================================
+
+Revenue Previous Month = 
+CALCULATE(
+    [Total Revenue],
+    DATEADD(DateTable[Date], -1, MONTH)
+)
+
+Revenue MoM Change = 
+[Total Revenue] - [Revenue Previous Month]
+
+Revenue MoM Growth % = 
+VAR PrevMonthRev = [Revenue Previous Month]
+RETURN
+    IF(
+        PrevMonthRev <> 0,
+        DIVIDE([Total Revenue] - PrevMonthRev, PrevMonthRev),
+        BLANK()
+    )
+
+Revenue Previous Year = 
+CALCULATE(
+    [Total Revenue],
+    DATEADD(DateTable[Date], -1, YEAR)
+)
+
+Revenue YoY Change = 
+[Total Revenue] - [Revenue Previous Year]
+
+Revenue YoY Growth % = 
+VAR PrevYearRev = [Revenue Previous Year]
+RETURN
+    IF(
+        PrevYearRev <> 0,
+        DIVIDE([Total Revenue] - PrevYearRev, PrevYearRev),
+        BLANK()
+    )
+
+Orders Previous Month = 
+CALCULATE(
+    [Total Orders],
+    DATEADD(DateTable[Date], -1, MONTH)
+)
+
+Orders MoM Growth % = 
+VAR PrevMonthOrders = [Orders Previous Month]
+RETURN
+    IF(
+        PrevMonthOrders <> 0,
+        DIVIDE([Total Orders] - PrevMonthOrders, PrevMonthOrders),
+        BLANK()
+    )
+
+Revenue Running Total = 
+CALCULATE(
+    [Total Revenue],
+    FILTER(
+        ALLSELECTED(DateTable[Date]),
+        DateTable[Date] <= MAX(DateTable[Date])
+    )
+)
+
+
+// ============================================
+// SECTION 4: DELIVERY METRICS
+// ============================================
+
+Avg Delivery Days = 
+AVERAGEX(
+    FILTER(
+        Orders, 
+        Orders[order_status] = "delivered" 
+        && NOT(ISBLANK(Orders[order_delivered_customer_date]))
+    ),
+    DATEDIFF(
+        Orders[order_purchase_timestamp], 
+        Orders[order_delivered_customer_date], 
+        DAY
+    )
+)
+
+Fast Delivery Orders = 
+CALCULATE(
+    [Total Orders],
+    FILTER(
+        Orders,
+        Orders[order_status] = "delivered"
+        && DATEDIFF(Orders[order_purchase_timestamp], Orders[order_delivered_customer_date], DAY) <= 7
+    )
+)
+
+Fast Delivery Rate = 
+DIVIDE([Fast Delivery Orders], [Total Orders], 0)
+
+Slow Delivery Orders = 
+CALCULATE(
+    [Total Orders],
+    FILTER(
+        Orders,
+        Orders[order_status] = "delivered"
+        && DATEDIFF(Orders[order_purchase_timestamp], Orders[order_delivered_customer_date], DAY) > 14
+    )
+)
+
+On-Time Delivery Rate = 
+CALCULATE(
+    DIVIDE(
+        COUNTROWS(
+            FILTER(
+                Orders,
+                Orders[order_status] = "delivered"
+                && Orders[order_delivered_customer_date] <= Orders[order_estimated_delivery_date]
+            )
+        ),
+        [Total Orders]
+    )
+)
+
+Avg Days Early/Late = 
+AVERAGEX(
+    FILTER(Orders, Orders[order_status] = "delivered"),
+    DATEDIFF(
+        Orders[order_delivered_customer_date],
+        Orders[order_estimated_delivery_date],
+        DAY
+    )
+)
+
+
+// ============================================
+// SECTION 5: PRODUCT & CATEGORY ANALYSIS
+// ============================================
+
+Total Products Sold = 
+DISTINCTCOUNT(OrderItems[product_id])
+
+Top Category Revenue = 
+MAXX(
+    SUMMARIZE(
+        CategoryTranslation,
+        CategoryTranslation[product_category_name_english],
+        "CatRevenue", [Total Revenue]
+    ),
+    [CatRevenue]
+)
+
+Category Revenue Rank = 
+RANKX(
+    ALLSELECTED(CategoryTranslation[product_category_name_english]),
+    [Total Revenue],
+    ,
+    DESC,
+    DENSE
+)
+
+Category Contribution % = 
+DIVIDE(
+    [Total Revenue],
+    CALCULATE([Total Revenue], ALLSELECTED(CategoryTranslation[product_category_name_english])),
+    0
+)
+
+Cumulative Revenue % = 
+VAR CurrentRank = [Category Revenue Rank]
+VAR TotalCategories = 
+    ADDCOLUMNS(
+        ALLSELECTED(CategoryTranslation[product_category_name_english]),
+        "Rev", CALCULATE([Total Revenue])
+    )
+VAR CumulativeRev = 
+    SUMX(
+        FILTER(
+            TotalCategories,
+            RANKX(TotalCategories, [Rev], , DESC, DENSE) <= CurrentRank
+        ),
+        [Rev]
+    )
+VAR TotalRev = SUMX(TotalCategories, [Rev])
+RETURN
+    DIVIDE(CumulativeRev, TotalRev, 0)
+
+
+// ============================================
+// SECTION 6: GEOGRAPHIC ANALYSIS
+// ============================================
+
+States Count = 
+DISTINCTCOUNT(Customers[customer_state])
+
+Top State Revenue = 
+MAXX(
+    SUMMARIZE(
+        Customers,
+        Customers[customer_state],
+        "StateRevenue", [Total Revenue]
+    ),
+    [StateRevenue]
+)
+
+State Revenue Rank = 
+RANKX(
+    ALLSELECTED(Customers[customer_state]),
+    [Total Revenue],
+    ,
+    DESC,
+    DENSE
+)
+
+State Contribution % = 
+DIVIDE(
+    [Total Revenue],
+    CALCULATE([Total Revenue], ALLSELECTED(Customers[customer_state])),
+    0
+)
+
+Top 3 States Revenue = 
+CALCULATE(
+    [Total Revenue],
+    TOPN(3, ALLSELECTED(Customers[customer_state]), [Total Revenue], DESC)
+)
+
+Top 3 States Concentration = 
+DIVIDE([Top 3 States Revenue], [Total Revenue], 0)
+
+
+// ============================================
+// SECTION 7: PAYMENT ANALYSIS
+// ============================================
+
+Total Payment Value = 
+SUM(Payments[payment_value])
+
+Avg Payment Installments = 
+AVERAGE(Payments[payment_installments])
+
+Credit Card Payments = 
+CALCULATE(
+    [Total Payment Value],
+    Payments[payment_type] = "credit_card"
+)
+
+Credit Card Share = 
+DIVIDE([Credit Card Payments], [Total Payment Value], 0)
+
+Boleto Payments = 
+CALCULATE(
+    [Total Payment Value],
+    Payments[payment_type] = "boleto"
+)
+
+
+// ============================================
+// SECTION 8: RFM SEGMENTATION
+// ============================================
+
+// Note: RFM requires a more complex setup with calculated columns
+// These are helper measures for RFM analysis
+
+Max Order Date = 
+MAX(Orders[order_purchase_timestamp])
+
+Customer Recency = 
+// Use in a calculated column on Customers table
+// DATEDIFF(MAX(RELATED(Orders[order_purchase_timestamp])), [Max Order Date], DAY)
+BLANK()
+
+Customer Frequency = 
+// COUNT of orders per customer
+BLANK()
+
+Customer Monetary = 
+// SUM of order values per customer
+BLANK()
+
+
+// ============================================
+// SECTION 9: KPI TARGETS
+// ============================================
+
+AOV Target = 185  // R$ 185 free shipping threshold
+
+AOV vs Target = 
+[Average Order Value] - [AOV Target]
+
+AOV Target Achievement = 
+DIVIDE([Average Order Value], [AOV Target], 0)
+
+Repeat Rate Target = 0.10  // 10% target
+
+Repeat Rate vs Target = 
+[Repeat Purchase Rate] - [Repeat Rate Target]
+
+Delivery Target Days = 8  // Target: 8 days
+
+Delivery vs Target = 
+[Avg Delivery Days] - [Delivery Target Days]
+
+
+// ============================================
+// SECTION 10: CONDITIONAL FORMATTING HELPERS
+// ============================================
+
+Growth Indicator = 
+SWITCH(
+    TRUE(),
+    [Revenue MoM Growth %] > 0.10, "Strong Growth",
+    [Revenue MoM Growth %] > 0, "Growing",
+    [Revenue MoM Growth %] > -0.10, "Declining",
+    "At Risk"
+)
+
+Customer Health Score = 
+SWITCH(
+    TRUE(),
+    [Repeat Purchase Rate] >= 0.10, "Healthy",
+    [Repeat Purchase Rate] >= 0.05, "Needs Attention",
+    "Critical"
+)
+
+Delivery Performance = 
+SWITCH(
+    TRUE(),
+    [Avg Delivery Days] <= 7, "Excellent",
+    [Avg Delivery Days] <= 10, "Good",
+    [Avg Delivery Days] <= 14, "Acceptable",
+    "Poor"
+)

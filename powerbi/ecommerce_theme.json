@@ -1,0 +1,98 @@
+{
+    "name": "E-Commerce Sales Analysis Theme",
+    "dataColors": [
+        "#2563EB",
+        "#10B981",
+        "#F59E0B",
+        "#EF4444",
+        "#8B5CF6",
+        "#EC4899",
+        "#06B6D4",
+        "#84CC16",
+        "#F97316",
+        "#6366F1"
+    ],
+    "background": "#F8FAFC",
+    "foreground": "#1E293B",
+    "tableAccent": "#2563EB",
+    "visualStyles": {
+        "*": {
+            "*": {
+                "*": [{
+                    "fontFamily": "Segoe UI",
+                    "fontSize": 10
+                }],
+                "title": [{
+                    "fontFamily": "Segoe UI Semibold",
+                    "fontSize": 12,
+                    "fontColor": {"solid": {"color": "#1E293B"}}
+                }],
+                "labels": [{
+                    "fontFamily": "Segoe UI",
+                    "fontSize": 10,
+                    "fontColor": {"solid": {"color": "#475569"}}
+                }]
+            }
+        },
+        "card": {
+            "*": {
+                "labels": [{
+                    "fontSize": 24,
+                    "fontFamily": "Segoe UI Bold"
+                }],
+                "wordWrap": [{"show": true}]
+            }
+        },
+        "lineChart": {
+            "*": {
+                "lineStyles": [{
+                    "strokeWidth": 3,
+                    "lineStyle": "solid"
+                }],
+                "markers": [{
+                    "show": true,
+                    "markerSize": 5
+                }]
+            }
+        },
+        "barChart": {
+            "*": {
+                "general": [{
+                    "responsive": true
+                }]
+            }
+        },
+        "columnChart": {
+            "*": {
+                "general": [{
+                    "responsive": true
+                }]
+            }
+        }
+    },
+    "textClasses": {
+        "title": {
+            "fontFamily": "Segoe UI Semibold",
+            "fontSize": 14,
+            "fontColor": "#1E293B"
+        },
+        "header": {
+            "fontFamily": "Segoe UI Semibold", 
+            "fontSize": 12,
+            "fontColor": "#1E293B"
+        },
+        "label": {
+            "fontFamily": "Segoe UI",
+            "fontSize": 10,
+            "fontColor": "#475569"
+        },
+        "callout": {
+            "fontFamily": "Segoe UI Bold",
+            "fontSize": 28,
+            "fontColor": "#2563EB"
+        }
+    },
+    "good": "#10B981",
+    "neutral": "#F59E0B", 
+    "bad": "#EF4444"
+}
