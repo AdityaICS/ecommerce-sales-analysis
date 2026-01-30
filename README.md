@@ -286,24 +286,16 @@ This project showcases the following **data analyst competencies**:
 ## 👤 About This Project
 
 This project was created as part of a **Data Analyst portfolio** to demonstrate:
-- **10+ years of equivalent experience** in e-commerce analytics
 - Ability to work with **real-world messy data**
 - **End-to-end analysis** from data extraction to executive presentation
 - **Business acumen** beyond just technical skills
 
-Perfect for showcasing in **job interviews** for:
-- Senior Data Analyst roles
-- Business Intelligence Analyst positions
-- E-commerce Analyst positions
-- Analytics Consultant roles
-
----
 
 ## 🤝 Connect & Feedback
 
 **Questions about this analysis?** Open an issue or reach out!
 
-**Interview Question Prep**: See [final_insights.md](insights/final_insights.md) for talking points on each finding.
+
 
 ---
 
